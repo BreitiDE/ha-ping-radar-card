@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.0.2 – 23.12.2026
+
+- Home-Assistant-Symbol in der Mitte ist standardmäßig kleiner
+- Neue Option `hub_size`: Größe des Symbols in Pixeln, auch im Editor einstellbar
+
 ## 1.0.1 – 23.12.2026
 
 Erste Veröffentlichung.

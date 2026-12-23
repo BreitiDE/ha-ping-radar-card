@@ -46,6 +46,7 @@ entities:
 | `warning_ms` | `20` | ab diesem Wert gelb |
 | `critical_ms` | `100` | ab diesem Wert rot |
 | `max_ms` | automatisch | Wert des äußersten Rings. Automatisch: 200 ms, bei langsameren Geräten mehr |
+| `hub_size` | automatisch | Durchmesser des Home-Assistant-Symbols in Pixeln, mindestens 16. Automatisch: 46 px, auf kleinen Karten 34 px |
 | `show_title` | `true` | Titel oben |
 | `show_count` | `true` | „x von y erreichbar“ oben |
 | `show_legend` | `true` | Farblegende unten |

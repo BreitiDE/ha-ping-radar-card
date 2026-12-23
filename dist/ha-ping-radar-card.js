@@ -3,7 +3,7 @@
  * Zeigt Ping-Antwortzeiten als Radar rund um Home Assistant.
  * https://github.com/BreitiDE/ha-ping-radar-card  ·  MIT-Lizenz
  */
-const VERSION = "1.0.1";
+const VERSION = "1.0.2";
 const CARD = "ha-ping-radar-card";
 const EDITOR = "ha-ping-radar-card-editor";
 
@@ -40,6 +40,8 @@ const TEXTS = {
     ed_show_legend: "Farblegende unten anzeigen",
     ed_show_offline: "Nicht erreichbare Geräte anzeigen",
     ed_help_max_ms: "Leer lassen für automatisch",
+    ed_hub_size: "Größe des Home-Assistant-Symbols (px)",
+    ed_help_hub_size: "Durchmesser, leer lassen für automatisch",
     view_radar: "Radar",
     view_network: "Netzwerk",
     view_areas: "Radar nach Bereichen",
@@ -76,6 +78,8 @@ const TEXTS = {
     ed_show_legend: "Show colour legend at the bottom",
     ed_show_offline: "Show unreachable devices",
     ed_help_max_ms: "Leave empty for automatic",
+    ed_hub_size: "Home Assistant icon size (px)",
+    ed_help_hub_size: "Diameter, leave empty for automatic",
     view_radar: "Radar",
     view_network: "Network",
     view_areas: "Radar by area",
@@ -559,11 +563,14 @@ class HaPingRadarCard extends HTMLElement {
     const cx = W / 2, cy = H / 2;
     const half = Math.min(W / 2, H / 2);
     const small = half < 190;
-    const nr = small ? 13 : 17, cr = small ? 22 : 32, fs = small ? 12 : 14;
+    const nr = small ? 13 : 17, fs = small ? 12 : 14;
     const lh = Math.round(fs * 2.35);
     const outer = Math.max(60, half - nr - 5 - (areas && !small ? 14 : 0));
     const r1 = c.show_offline ? outer - (small ? 16 : 26) : outer;
-    const r0 = Math.min(cr + nr + 7, r1 - 10);
+    // Durchmesser des Symbols in der Mitte; Geräte behalten mindestens 50 px Platz bis zum äußersten Ring
+    const wanted = parseFloat(c.hub_size) > 0 ? Math.max(16, parseFloat(c.hub_size)) : small ? 34 : 46;
+    const cr = Math.max(8, Math.min(wanted / 2, r1 - nr - 57));
+    const r0 = Math.min(Math.max(cr + nr + 7, small ? 40 : 52), r1 - 10);
     const top = Math.max(0, ...devices.map((d) => d.ms ?? 0));
     const maxMs = Number(c.max_ms) > 0 ? Number(c.max_ms) : NICE.find((v) => v >= Math.max(200, top)) ?? top;
     const radius = makeScale(c.scale, maxMs, r0, r1);
@@ -630,7 +637,7 @@ class HaPingRadarCard extends HTMLElement {
     }
 
     // Anordnung: nur bei geänderter Auswahl/Größe neu, bei neuen Messwerten möglichst ruhig halten
-    const key = JSON.stringify([W, H, c.view, c.scale, c.show_offline, devices.map((d) => [d.id, d.name, areas ? d.area : 0])]);
+    const key = JSON.stringify([W, H, cr, c.view, c.scale, c.show_offline, devices.map((d) => [d.id, d.name, areas ? d.area : 0])]);
     const warm = key === this._layoutKey;
     const values = JSON.stringify(devices.map((d) => [Math.round(d.r), d.lw]));
     if (devices.length && (!warm || values !== this._layoutValues)) {
@@ -759,7 +766,7 @@ class HaPingRadarCardEditor extends HTMLElement {
     const form = () => {
       const f = document.createElement("ha-form");
       f.computeLabel = (s) => s.label ?? tr(this._hass, `ed_${s.name}`);
-      f.computeHelper = (s) => (s.name === "max_ms" ? tr(this._hass, "ed_help_max_ms") : undefined);
+      f.computeHelper = (s) => (["max_ms", "hub_size"].includes(s.name) ? tr(this._hass, `ed_help_${s.name}`) : undefined);
       return f;
     };
     this._formTop = form();
@@ -801,6 +808,7 @@ class HaPingRadarCardEditor extends HTMLElement {
           { name: "", type: "grid", schema: [{ name: "view", required: true, selector: options("view", VIEWS) }, { name: "scale", required: true, selector: options("scale", SCALES) }] },
           { name: "", type: "grid", schema: [{ name: "warning_ms", selector: number }, { name: "critical_ms", selector: number }] },
           { name: "max_ms", selector: number },
+          { name: "hub_size", selector: { number: { min: 16, max: 200, step: 1, mode: "box", unit_of_measurement: "px" } } },
         ],
       },
       {
@@ -847,7 +855,7 @@ class HaPingRadarCardEditor extends HTMLElement {
     ev.stopPropagation();
     const v = ev.detail.value;
     const config = { ...this._config };
-    for (const key of [...Object.keys(DEFAULTS), "max_ms"]) {
+    for (const key of [...Object.keys(DEFAULTS), "max_ms", "hub_size"]) {
       const value = v[key];
       // Standardwerte nicht ins YAML schreiben, außer sie standen schon dort
       if (value === undefined || value === null || value === "") delete config[key];
